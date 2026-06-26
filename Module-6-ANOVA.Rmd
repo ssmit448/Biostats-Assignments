@@ -1,0 +1,374 @@
+---
+title: "Analysis of variance"
+author: "Sheldon Smith"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+library(car)
+library(mosaic)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for
+authoring HTML, PDF, and MS Word documents. For more details on using R Markdown
+see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes
+both content as well as the output of any embedded R code chunks within the
+document. R code chunks look like this:
+
+```{r name-of-chunk}
+# This is a comment line, which we will often use as a question prompt.
+# Do not change the name of the chunk because it is used when grading.
+note <- "This is a line of R code that sets a variable to a value"
+note # This line will print the value to the knitted document.
+```
+
+We will also use multiple choice questions within this assignment. You will use
+an `X` to indicate you choice, as shown below.
+
+Which of the following is a shade of red?
+
+- [ ] aquamarine
+- [ ] gold
+- [ ] eggshell
+- [X] maroon
+
+## Gradescope Unit Tests
+
+Gradescope is the website that we will be using to grade your RMarkdown
+exercises, and you will access it via Canvas. To submit, you will upload your
+RMarkdown file to Gradescope, and Gradescope will run your file and its output
+through many different unit tests to validate your code. Each unit test will
+check something specific about your code and if something fails, you will
+received a report about the failure. You may submit as many times as you want up
+until the deadline for the assignment.
+
+There is a learning curve attached to Gradescope, but once you get the hang of
+using unit testing to fix your code, it will improve your productivity. Due to
+limitations of the unit tests, some unit tests will be difficult to pass on
+first submission, but in these cases the failure messages will help you fix your
+code to match what the unit test expects.
+
+### Gradescope Tips
+
+* Treat unit testing as a form of real-time feedback that allows you to improve
+  your code.
+* Pay attention to the failure reports, as they often contain information about
+  what you need to fix.
+* Do not upload data files, as they will be available in the working directory
+  on Gradscope's server.
+* Do not call `setwd()` in your RMarkdown, as your local directory structure
+  will not match the server's directory structure.
+* Do not try to install packages or other interactive operations as Gradescope's
+  interface does not support that.
+
+## Introduction
+
+In this assignment, you will test hypotheses using two data sets, described
+below. For each set, you will evaluate whether the data meet the assumptions
+for parametric analysis, transform the data if necessary, and carry out an
+appropriate test (ANOVA or Kruskal-Wallis) followed by the corresponding post
+hoc tests. One of the sets should be analyzed with ANOVA, and the other with
+Kruskal-Wallis.
+
+For each data set, do the following:
+
+1. Plot the data as a strip chart. Calculate the average for each group and add
+   it to the strip chart. Inspect the chart and briefly describe any patterns
+   that you see.
+2. Use the R command `lm()` to fit a linear model to the data. 
+3. Use R's residuals function to get the residuals from the fitted linear model.
+4. Use the residuals to test for equal variance among the groups,
+   using Levene's test.  
+5. Use the residuals to test for normally distributed error terms. Do this both
+   with a Shapiro-Wilk test and by making a normal QQ plot.
+6. If data meet the assumptions, use the `anova()` command to create an
+   analysis of variance table from the linear model that you already fit.
+   Then use R's `TukeyHSD()` function to make all possible pairwise comparisons
+   of groups.   
+7. If the data fail to meet the assumptions, perform a Kruskal-Wallis test
+   using R's `kruskal.test()` function. Then use Mann-Whitney tests to make all
+   possible pairwise comparisons of groups.
+8. Make a box plot of the data. Label it to show the results of the unplanned
+   comparisons.  
+9. Make a clear and concise statement of the result of the analysis.
+
+
+## Data set 1: Fiddler crabs
+
+Male fiddler crabs have one greatly enlarged "major" claw that they use to
+attract females and defend a burrow. It has also been hypothesized that the
+major claw acts as a heat sink, keeping males cooler while they are outside
+their burrows on hot days. To test this, researchers placed crabs into separate
+plastic cups heated by a 60-watt light bulb. They tested four kinds of crab:
+intact male crabs, male crabs with the major claw removed, male crabs with the
+minor claw removed, and intact female crabs. They measured the body temperature
+of each crab every ten minutes for 1.5 hours. From these measurements they
+calculated the rate of heat gain (in °C/log minute) for each crab. The data are
+in file "crabs.csv". You will use these data to test whether the different crab
+types have different mean rates of heat gain.  
+
+```{r question-1a}
+# Read the data into R. You can also use this chunk as a scratch area to explore
+# your data.
+crab_data <- read.csv("crabs.csv")
+print(crab_data)
+
+```
+
+```{r question-1b}
+# Plot the data as a stripchart with appropriate labels. Calculate the averages
+# of each group and add them to the plot using pch 19 and the color red.
+# Hint: You will need to use the degree symbol in ylab.
+#       Copy it from here ° or use the escape sequence \u00B0.
+stripchart(rate ~ group,
+           data = crab_data, 
+           vertical = TRUE, 
+           method = "jitter",
+           xlab = "Group", 
+           ylab = "Heat gain (°C per log minute)", 
+           main = "Rate of heat gain by group" 
+)
+average_rates <- tapply(crab_data$rate, crab_data$group, mean)
+points(average_rates, pch=19, col="red")
+print(average_rates)
+```
+
+### Question 1c
+
+Which pattern appears to be found in the data?
+
+- [ ] Heat gain for females appears to be higher than that of intact males and
+      males missing a claw.
+- [ ] Heat gain for males without a claw appears to be not different than that
+      of females and intact males.
+- [ ] Heat gain for males without a claw appears to be higher than that
+      of females and intact males.
+- [X] Heat gain for intact males and males without a minor claw looks lower
+      than that of females and males without a major claw.
+
+```{r question-1d}
+# Fit a linear model and print a summary
+crab_model <- lm(rate ~ group, data = crab_data)
+summary(crab_model)
+```
+
+```{r question-1e}
+# Test the residuals for equal variance
+crab_data$residuals <- residuals(crab_model)
+leveneTest(residuals~group, data = crab_data)
+```
+
+```{r question-1f}
+# Test the residuals for normality using a QQ Plot
+qqnorm(crab_data$residuals)
+
+```
+
+```{r question-1g}
+# Test the residuals for normality using a Shapiro-Wilk test
+shapiro.test(crab_data$residuals)
+```
+
+```{r question-1h}
+# Perform the appropriate method to test for differences among groups
+anova(crab_model)
+```
+
+```{r question-1i}
+# Perform the appropriate post hoc test of all possible combinations
+TukeyHSD(crab_model)
+
+```
+
+```{r question-1j}
+# Make a box plot of the data with appropriate labels. Label the box plot with
+# letters indicating the results of the pairwise tests. Ensure that these 
+# labels do not overlap the plots.
+# Hint: You will need to use the degree symbol in ylab.
+#       Copy it from here ° or use the escape sequence \u00B0.
+plot(rate ~ as.factor(group),
+     data = crab_data,
+     ylim = c(0,2.5),
+     xlab = "Group",
+     ylab = "Heat gain (°C per log minute)"
+)
+text(x=1:4, y=tapply(crab_data$rate, crab_data$group, max) + 0.5, labels=c("a", "b", "a","b"))
+```
+
+### Summary
+
+Fill in the blanks in the paragraph below to summarize your data.
+
+We *{QUESTION 1K}* the null hypothesis that there is no difference in mean rate
+of heat gain among the groups, at a significance level of 0.05
+(*{QUESTION 1L}*). Specifically, *{QUESTION 1M}*.
+
+#### Question 1k
+
+- [X] reject
+- [ ] do not reject
+- [ ] prove
+- [ ] accept
+
+#### Question 1l
+
+- [ ] Kruskal-Wallis: χ² = 18.73, df = 3, p = 0.00031
+- [ ] Levene: F = 0.30, df = 3, p = 0.83
+- [ ] Shapiro-Wilk: W = 0.975, p = 0.50
+- [X] ANOVA: F = 10.23, df = 3 and 36, p < 0.0001
+
+#### Question 1m
+
+- [ ] female crabs have significantly higher heat gain than male crabs
+      regardless of whether the males are missing any claws or not
+- [ ] heat gain does not appear to be influenced by the presence or absence of
+      the major claw (presence = intact males and males whose minor claw has
+      been removed; absence = females and males whose major claw has been
+      removed)
+- [ ] crabs that are missing a claw (males whose major or minor claw has been
+      removed) have significantly higher heat gain than crabs with both claws
+      (females and intact males)
+- [X] crabs with no major claw (females and males whose major claw has been
+      removed) have significantly higher heat gain than crabs with a major claw
+      (intact males and males whose minor claw has been removed)
+
+## Data set 2: Hippocampus volume and epilepsy
+
+A study investigated volume in the hippocampus, a part of the brain, in 108
+patients with drug-resistant epilepsy. Patients were categorized into three
+groups, based on their medical history: 1) those with a record of childhood
+febrile seizures, 2) those with a record of childhood non-febrile seizures, and
+3) those with no childhood seizures. (A febrile seizure is one associated with
+a fever.) For each patient, they measured the volume of the hippocampus,
+relative to a normal control. The data are given in file "epilepsy.csv". Use
+them to test whether there is a difference in hippocampal volume among the
+three patient groups.
+
+```{r question-2a}
+# Read the data into R. You can also use this chunk as a scratch area to explore
+# your data.
+hippo_data <- read.csv("epilepsy.csv")
+
+```
+
+```{r question-2b}
+# Plot the data as a stripchart with appropriate labels. Calculate the averages
+# of each group and add them to the plot using pch 19 and the color red.
+stripchart(volume ~ group,
+           data = hippo_data, 
+           vertical = TRUE, 
+           method = "jitter",
+           xlab = "Group", 
+           ylab = "Hippocampal volume", 
+           main = "Volume of hippocampus by group" 
+)
+
+average_volumes <- tapply(hippo_data$volume, hippo_data$group, mean) 
+points(average_volumes, pch=19, col="red")
+print(average_volumes)
+
+```
+
+### Question 2c
+
+Which pattern appears to be found in the data?
+
+- [X] Hippocampal volume for the CFS group looks lower than for the other
+      two groups.
+- [ ] Hippocampl volume appears to be independent of group membership.
+- [ ] Hippocampl volume appears to be distinct between all possible pairs of
+      groups.
+- [ ] Hippocampl volume appears to be higher in the No seizures group than in
+      the CFS and No CFS groups. 
+
+```{r question-2d}
+# Fit a linear model and print a summary
+hippo_model <- lm(volume~group, data = hippo_data)
+summary(hippo_model)
+```
+
+```{r question-2e}
+# Test the residuals for equal variance
+hippo_data$residuals <- residuals(hippo_model)
+leveneTest(residuals~group, data = hippo_data)
+
+```
+
+```{r question-2f}
+# Test the residuals for normality using a QQ Plot
+qqnorm(hippo_data$residuals)
+
+```
+
+```{r question-2g}
+# Test the residuals for normality using a Shapiro-Wilk test
+shapiro.test(hippo_data$residuals)
+```
+
+```{r question-2h}
+# Perform the appropriate method to test for differences among groups
+kruskal.test(volume ~ group, data = hippo_data)
+```
+
+```{r question-2i}
+# Perform the appropriate post hoc test of all possible combinations
+pairwise.wilcox.test(hippo_data$volume,
+                     hippo_data$group,
+                     p.adjust.method = "bonferroni")
+```
+
+```{r question-2j}
+# Make a box plot of the data with appropriate labels. Label the box plot with
+# letters indicating the results of the pairwise tests. Ensure that these 
+# labels do not overlap the plots.
+plot(volume ~ as.factor(group),
+     data = hippo_data,
+     ylim = c(0,120),
+     xlab = "Group",
+     ylab = "Hippocampal volume"
+)
+sort(average_volumes)
+text(x=1:3, y=tapply(hippo_data$volume, hippo_data$group, max) + 10, labels=c("a", "b", "b"))
+
+```
+
+### Summary
+
+Fill in the blanks in the paragraph below to summarize your data.
+
+We *{QUESTION 2K}* the null hypothesis that there is no difference in
+hippocampal volume among the groups, at a significance level of 0.05
+(*{QUESTION 2L}*). Specifically, *{QUESTION 2M}*.
+
+#### Question 2k
+
+- [X] reject
+- [ ] do not reject
+- [ ] prove
+- [ ] accept
+
+#### Question 2l
+
+- [X] Kruskal-Wallis: χ² = 29.80, df = 2, p < 0.0001
+- [ ] Levene: F = 1.45, df = 2, p = 0.24
+- [ ] Shapiro-Wilk: W = 0.896, p < 0.0001
+- [ ] ANOVA: F = 15.38, df = 2 and 105, p < 0.0001
+
+#### Question 2m
+
+- [ ] patients with a history of childhood seizures (febrile and non-febrile)
+      have significantly smaller hippocampl volume than those without a 
+      history of seizures.
+- [X] patients with a history of childhood febrile seizures have significantly
+      smaller hippocampal volume than those with a history of non-febrile
+      seizures or no seizures
+- [ ] hippocampl volume does not significantly differ between patients with
+      histories of childhood febrile, childhood non-febrile, and no seizures.
+- [ ] patients with a history of childhood non-febrile seizures have
+      significantly larger hippocampl volume than those with a history of
+      febrile seizures or no seizures
