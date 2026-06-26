@@ -1,0 +1,346 @@
+---
+title: "Estimating the mean"
+author: "Sheldon Smith"
+output: html_document
+---
+
+```{r setup, include=FALSE}
+# This is a code chunk where we will initialize the environment for R, RMarkdown, and/or Knitr
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+## R Markdown
+
+This is an R Markdown document. Markdown is a simple formatting syntax for
+authoring HTML, PDF, and MS Word documents. For more details on using R
+Markdown see <http://rmarkdown.rstudio.com>.
+
+When you click the **Knit** button a document will be generated that includes
+both content as well as the output of any embedded R code chunks within the
+document. R code chunks look like this:
+
+```{r name-of-chunk}
+# This is a comment line, which we will often use as a question prompt.
+# Do not change the name of the chunk because it is used when grading.
+note <- "This is a line of R code that sets a variable to a value"
+note # This line will print the value to the knitted document.
+```
+
+We will also use multiple choice questions within this assignment. You will use
+an `X` to indicate you choice, as shown below.
+
+Which of the following is a shade of red?
+
+- [ ] aquamarine
+- [ ] gold
+- [ ] eggshell
+- [X] maroon
+
+## Gradescope Unit Tests
+
+Gradescope is the website that we will be using to grade your RMarkdown
+exercises, and you will access it via Canvas. To submit, you will upload your
+RMarkdown file to Gradescope, and Gradescope will run your file and its output
+through many different unit tests to validate your code. Each unit test will
+check something specific about your code and if something fails, you will
+received a report about the failure. You may submit as many times as you want
+up until the deadline for the assignment.
+
+There is a learning curve attached to Gradescope, but once you get the hang of
+using unit testing to fix your code, it will improve your productivity. Due to
+limitations of the unit tests, some unit tests will be difficult to pass on
+first submission, but in these cases the failure messages will help you fix
+your code to match what the unit test expects.
+
+### Gradescope Tips
+
+* Treat unit testing as a form of real-time feedback that allows you to improve
+  your code.
+* Pay attention to the failure reports, as they often contain information about
+  what you need to fix.
+* Do not upload data files, as they will be available on available in the
+  working directory on Gradscope's server.
+* Do not call `setwd()` in your RMarkdown, as your local directory structure
+  will not match the server's directory structure.
+* Do not try to install packages or other interactive operations as Gradescope's
+  interface does not support that.
+
+## Question 1
+
+Imagine that you are investigating the monitor lizards that inhabit Kangaroo
+island off the coast of Australia. You want to describe the probability
+distribution of the lengths of the island lizards. The file
+entitled "lizard.csv" contains data on body length (in cm) from a random sample
+of Kangaroo Island monitor lizards. Write a script that does the following:  
+
+```{r question-1a}
+# Read the data into a data frame called `lizard_data`.
+lizard_data <- read.csv("lizard.csv")
+```
+
+```{r question-1b}
+# Estimate the mean of length by direct calculation.
+sum(lizard_data$length) / length(lizard_data$length)
+```
+
+```{r question-1c}
+# Estimate the mean with R's built-in function.
+mean(lizard_data$length)
+```
+
+```{r question-1d}
+# Estimate the variance of length by direct calculation.
+sum((lizard_data$length - mean(lizard_data$length))^2) / (length(lizard_data$length) - 1)
+```
+
+```{r question-1e}
+# Estimate the variance with R's built-in function.
+var(lizard_data$length)
+```
+
+```{r question-1f}
+# Estimate the standard deviation of length by direct calculation.
+sqrt(sum((lizard_data$length - mean(lizard_data$length))^2) / (length(lizard_data$length) - 1))
+```
+
+```{r question-1g}
+# Estimate the standard deviation with R's built-in function.
+sd(lizard_data$length)
+```
+
+```{r question-1h}
+# Estimate the standard error of the mean length.
+sd(lizard_data$length) / sqrt(length(lizard_data$length))
+```
+
+### Question 1i
+
+Is the estimated mean likely to equal the population parameter?
+
+- [ ] Yes. On average, the estimated mean will equal the population parameter.
+- [ ] Yes. Mean and average mean the same thing.
+- [ ] No. The population parameter cannot be estimated.
+- [X] No. An estimation based on a finite sample will always have error.
+
+### Question 1j
+
+Which is a better descriptor of the variation in length of lizards, the standard
+deviation or the standard error?
+
+- [X] Standard deviation. It quantifies how much lizards vary from one another.
+- [ ] Standard error. It quantifies how precisely we know the mean length.
+- [ ] Standard deviation. It quantifies the average difference between
+      two lizards.
+- [ ] Standard error. It quantifies how much error occurs when we measure
+      lizard lengths.
+
+### Question 1k
+
+Which is a better descriptor of the uncertainty in the estimated mean length
+of lizards?
+
+- [ ] Standard deviation. It quantifies how much lizards vary from one another.
+- [X] Standard error. It quantifies how precisely we know the mean length.
+- [ ] Standard deviation. It quantifies the average difference between
+      two lizards.
+- [ ] Standard error. It quantifies how much error occurs when we measure
+      lizard lengths.
+
+## Question 2
+
+Calculate the 95% confidence interval of mean lizard length. 
+
+```{r question-2a}
+# Calculate the average, standard error of the mean, and appropriate value of
+# t. Save results into the variables, `length_avg`, `length_se`, and `t_95`.
+length_avg <- mean(lizard_data$length)
+length_se  <- sd(lizard_data$length) / sqrt(length(lizard_data$length))
+t_95       <- qt(0.975, df = length(lizard_data$length) - 1)
+```
+
+```{r question-2b}
+# Calculate the lower bound of the confidence interval.
+length_avg - (t_95 * length_se)
+```
+
+```{r question-2c}
+# Calculate the upper bound of the confidence interval.
+length_avg + (t_95 * length_se)
+```
+
+Using the gplots library, make an error bar plot showing the estimated mean and
+its confidence interval.
+
+```{r question-2d}
+library(gplots)
+plotCI(x = 1, 
+       y = length_avg, 
+       ui = length_avg + (t_95 * length_se), 
+       li = length_avg - (t_95 * length_se),
+       xlab = "", 
+       ylab = "Body length (cm)", 
+       main = "Estimated Mean with 95% CI",
+       xaxt = "n")
+axis(side = 1, at = 1, labels = "Kangaroo Island lizards")
+```
+
+## Question 3
+
+Graphical displays of data can be very useful for understanding a problem. In
+this exercise you will make a graph showing the following things:  
+
+1. The data you analyzed in question 1.  
+2. Your best estimate of the probability density function (PDF) of the lizard
+   lengths.  
+3. Your best estimate of the PDFs for sample averages of two different sizes.  
+
+Write a script that does the following:
+
+```{r question-3a}
+# Make a histogram of the lizard lengths.
+# * It should show probability density, not frequency.
+# * It should have informative axis titles and an main title.
+# * It should have a Y axis with range from 0 to 0.15.
+# * It should use 8 breaks evenly spaced from 20 to 160.
+#   - You can use the `breaks` argument as described in the help
+#     documentation for `hist()`.
+# Add a curve showing the estimate of the probability density function of
+# lizard length.
+# * It should be based on the parameter values you estimated in exercise 1.
+# * It should use at least 100 x coordinates between 20 and 160.
+# * Its color should be "red".
+# Add a second curve showing the probability density of the average of 15
+# lizard lengths.
+# * It should be based on the parameter values you estimated in exercise 1.
+# * It should use at least 100 x coordinates between 20 and 160.
+# * Its color should be "green".
+# Add a third curve showing the probability density of the average of 25
+# lizard lengths.
+# * It should be based on the parameter values you estimated in exercise 1.
+# * It should use at least 100 x coordinates between 20 and 160.
+# * Its color should be "blue".
+# Add an informative legend to the plot.
+# * Its position should be in the "topleft".
+# * It should have informative labels and colors.
+hist(lizard_data$length, 
+     freq = FALSE, 
+     ylim = c(0, 0.15), 
+     breaks = seq(20, 160, length.out = 8),
+     xlab = "Lizard length (cm)", 
+     ylab = "Probability density", 
+     main = "Distribution of Kangaroo Island Lizard Lengths")
+mu     <- mean(lizard_data$length)
+sigma  <- sd(lizard_data$length)
+curve(dnorm(x, mean = mu, sd = sigma), from = 20, to = 160, col = "red", add = TRUE)
+curve(dnorm(x, mean = mu, sd = sigma / sqrt(15)), from = 20, to = 160, col = "green", add = TRUE)
+curve(dnorm(x, mean = mu, sd = sigma / sqrt(25)), from = 20, to = 160, col = "blue", add = TRUE)
+legend("topleft", 
+       legend = c("Estimated PDF of lizard length", 
+                  "Estimated PDF of the average of 15 lizards", 
+                  "Estimated PDF of the average of 25 lizards"),
+       col = c("red", "green", "blue"), 
+       lty = 1)
+```
+
+### Question 3b
+
+Compare the location and dispersion of the distributions of the three variables:
+length, average length for a sample of 15, and average length for a sample of
+25. How do the distributions for the average differ from the distribution of
+the length itself? 
+
+- [ ] Distributions for an average are shifted up from the distribution of
+      the data itself.
+- [ ] Distributions for an average have less modes than the distribution of
+      the data itself.
+- [X] Distributions for an average have less variance than the distribution of
+      the data itself.
+- [ ] Distributions for an average are shifted right from the distribution of
+      the data itself.
+
+### Question 3c
+
+How does sample size affect the distribution of the average?
+
+- [ ] Larger sample sizes make averages bigger.
+- [X] Smaller sample sizes make averages less certain.
+- [ ] Larger sample sizes make averages more variable.
+- [ ] Sample size has no affect on the distribution of the average.
+
+### Question 3d
+
+Why do bigger samples give better estimates?
+
+- [ ] Bigger samples are easier to collect.
+- [X] Bigger samples have smaller standard errors of the mean.
+- [ ] Bigger samples have fewer missing values.
+- [ ] Bigger samples have larger standard deviations.
+
+## Question 4
+
+Males of the European rhinoceros beetle have a single horn on the head that they
+use in territorial competition with other males. Imagine that horn length is a
+normally distributed random variable, and you have previously used data to
+estimate its mean (12 millimeters) and its standard deviation (2 millimeters).
+Using these estimates, write a script to answer the following questions.
+
+```{r question-4a}
+# What is the probability that a randomly sampled male will have a horn less
+# than 11 mm long?
+pnorm(11, mean = 12, sd = 2)
+```
+
+```{r question-4b}
+# What is the probability that the average length of a random sample of 10
+# horns will be less than 11 mm? Remember, the average of a random variable has
+# a different standard deviation than the variable itself.
+pnorm(11, mean = 12, sd = 2 / sqrt(10))
+```
+
+### Question 4c
+
+Explain the difference in the two probabilities you just calculated.
+
+- [ ] The standard error of the average is higher than the standard deviation of
+      one observation, causing the second probability to be lower than
+      the first.
+- [X] Because the average of 10 lengths has a lower variance than the length
+      itself, the average will be less likely to be very low or very high.
+- [ ] The average of 10 lengths has a smaller confidence interval than
+      the average of 1 length.
+- [ ] Since the average of 10 lengths has a lower variance than 1 length,
+      the average will have a lower mean.
+
+```{r question-4d}
+# What is the probability that the average length of a random sample of
+# 10 horns will be greater than 12.5 mm?
+pnorm(12.5, mean = 12, sd = 2 / sqrt(10), lower.tail = FALSE)
+```
+
+```{r question-4e}
+# What is the probability that the average length of a random sample of
+# 50 horns will be greater than 12.5 mm?
+pnorm(12.5, mean = 12, sd = 2 / sqrt(50), lower.tail = FALSE)
+```
+
+### Question 4f
+
+Explain the difference in the two probabilities you just calculated.
+
+- [ ] The smaller sample size has a larger probability because its mean
+      is larger.
+- [ ] The smaller sample size has a larger probability because its
+      0.25 quantile is larger.
+- [ ] The larger sample size has a smaller probability because it has
+      more variance.
+- [X] The larger sample size has a smaller probability because its
+      distribution has more mass near the mean.
+
+```{r question-4g}
+# What are the 0.025 and 0.975 quantiles of average horn length,
+# for a sample of 10?
+# Hint: You can manually create a vector using the `c()` function:
+#       `c(some_thing, other_thing)`.
+qnorm(c(0.025, 0.975), mean = 12, sd = 2 / sqrt(10))
+
+```
